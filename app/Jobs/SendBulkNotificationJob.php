@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\NotificationCenter\Jobs;
 
+use App\Enums\UserRole;
 use App\Models\User;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -27,7 +28,8 @@ final class SendBulkNotificationJob implements ShouldQueue
         public ?string $icon = null,
         public array $actions = [],
         public ?string $templateSlug = null,
-        public array $templateData = []
+        public array $templateData = [],
+        public ?int $schoolId = null,
     ) {}
 
     public function handle(): void
@@ -99,29 +101,40 @@ final class SendBulkNotificationJob implements ShouldQueue
     private function getTargetUsers(): iterable
     {
         $query = User::query()
+            ->whereNull('suspended_at')
             ->whereNotIn('account_status', ['suspended', 'locked', 'inactive']);
 
-        if (! in_array('all', $this->targetAudience)) {
-            $query->where(function (Builder $q) {
-                if (in_array('all_students', $this->targetAudience)) {
+        if ($this->schoolId !== null) {
+            $query->where('school_id', $this->schoolId);
+        }
+
+        if (! in_array('all', $this->targetAudience, true)) {
+            $query->where(function (Builder $q): void {
+                if (in_array('all_students', $this->targetAudience, true)) {
                     $q->orWhere('role', 'student');
                 }
 
-                if (in_array('all_faculty', $this->targetAudience)) {
-                    $q->orWhere('role', 'faculty');
+                if (in_array('all_faculty', $this->targetAudience, true)) {
+                    $facultyRoles = class_exists(UserRole::class) && method_exists(UserRole::class, 'facultyRoleValues')
+                        ? UserRole::facultyRoleValues()
+                        : ['faculty'];
+                    $q->orWhereIn('role', $facultyRoles);
                 }
 
                 $specificRoles = array_filter(
                     $this->targetAudience,
-                    fn ($item) => ! is_numeric($item) && ! in_array($item, ['all', 'all_students', 'all_faculty'])
+                    static fn (mixed $item): bool => ! is_numeric($item) && ! in_array($item, ['all', 'all_students', 'all_faculty'], true)
                 );
-                $specificUserIds = array_filter($this->targetAudience, fn ($item) => is_numeric($item));
+                $specificUserIds = array_map(
+                    'intval',
+                    array_filter($this->targetAudience, static fn (mixed $item): bool => is_numeric($item))
+                );
 
-                if (! empty($specificRoles)) {
+                if ($specificRoles !== []) {
                     $q->orWhereIn('role', $specificRoles);
                 }
 
-                if (! empty($specificUserIds)) {
+                if ($specificUserIds !== []) {
                     $q->orWhereIn('id', $specificUserIds);
                 }
             });
