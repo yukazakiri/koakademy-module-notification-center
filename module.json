@@ -15,7 +15,23 @@
         "laravel": "^13.0",
         "filament": "^5.0"
     },
-    "keywords": [],
+    "keywords": [
+        "notifications",
+        "broadcasts",
+        "templates",
+        "communications"
+    ],
+    "permissions": [
+        "notifications.view",
+        "notifications.send"
+    ],
+    "mcp": {
+        "enabled_by_default": true,
+        "prefix": "notifications",
+        "skills": ["resources/mcp/skills"],
+        "redact_keys": ["recipient_email", "recipient_emails"],
+        "instructions": "Use notifications-* tools and module://notification-center/templates to inspect notification templates and preview or send strictly school-scoped broadcasts (Admin only; always run preview before send with confirm=true)."
+    },
     "priority": 0,
     "providers": [
         "Modules\\NotificationCenter\\Providers\\NotificationCenterServiceProvider"

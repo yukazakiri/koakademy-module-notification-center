@@ -108,3 +108,15 @@ Submit the public repository to Packagist and verify that version is visible.
 The registry proposes a separately reviewed, signed catalog update. A catalog entry
 does not update a running school image: the application must commit its Composer
 lockfile and deploy a new build. Tags have not been published by this proposal.
+
+
+## MCP & AI Agent Support
+
+When installed inside a KoAkademy host with `laravel/mcp` enabled, this module dynamically registers preview-first, school-scoped Admin broadcast MCP primitives:
+
+- **Tools (prefix `notifications-`):**
+  - `notifications-list-templates-tool` (`#[IsReadOnly]`, Admin) — inspect built-in and database notification templates, categories, and required variables.
+  - `notifications-broadcast-tool` (`#[ReadOnlyActions(['preview'])]`, Admin) — preview exact active in-school recipient counts and queue school-scoped broadcasts (`confirm=true`, safety-capped, strictly scoped to active users in the caller's school).
+- **Resource:** `module://notification-center/templates`.
+- **Prompt:** `notifications-broadcast-campaign-prompt`.
+- **Skill:** `resources/mcp/skills/notification-broadcasts/SKILL.md`.
